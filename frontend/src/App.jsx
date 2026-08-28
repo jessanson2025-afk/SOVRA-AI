@@ -1,9 +1,16 @@
 import { useState, useEffect } from "react";
 import "./App.css";
+import Login from "./components/login";
+import Register from "./components/register";
 
-const API = "http://127.0.0.1:8000";
+const API = "http://127.0.0.1:8001";
 
 function App() {
+
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [registeredUser, setRegisteredUser] = useState(null);
+  const [user, setUser] = useState(null);
 
   const [activePage, setActivePage] =
     useState("Dashboard");
@@ -50,6 +57,19 @@ function App() {
         );
       });
 
+  }, []);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("sovra_user");
+    if (storedUser) {
+      try {
+        setUser(JSON.parse(storedUser));
+        setAuthenticated(true);
+      } catch (error) {
+        console.error("Failed to restore user session:", error);
+        localStorage.removeItem("sovra_user");
+      }
+    }
   }, []);
 
 
@@ -293,6 +313,31 @@ function App() {
     ]);
 
     setQuestion("");
+  };
+
+
+  // --------------------------------
+  // AUTHENTICATION
+  // --------------------------------
+
+  const handleLogin = (userData) => {
+    setUser(userData);
+    setAuthenticated(true);
+    localStorage.setItem("sovra_user", JSON.stringify(userData));
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setAuthenticated(false);
+    setMessages([
+      {
+        role: "ai",
+        content:
+          "Hello! I am your private industrial AI assistant. How can I help you?",
+      },
+    ]);
+    setQuestion("");
+    localStorage.removeItem("sovra_user");
   };
 
 
@@ -770,46 +815,42 @@ function App() {
       activePage === "Settings"
     ) {
 
-      return (
-        <>
-          <h2>
+return (
+    <>
+        <h2>
             ⚙️ Settings
-          </h2>
+        </h2>
 
-          <p className="subtitle">
+        <p className="subtitle">
             Configure your SOVRA
             environment
-          </p>
+        </p>
 
-          <div className="info-box">
+        {/* THEME BUTTON */}
+        <div className="theme-setting">
+            <h3>Appearance</h3>
+            <p>Choose how SOVRA looks.</p>
 
+            <button
+                className="theme-toggle"
+                onClick={() => {
+                    document.body.classList.toggle("light-mode");
+                }}
+            >
+                🌙 Dark Mode
+            </button>
+        </div>
+
+        {/* EXISTING SETTINGS */}
+        <div className="info-box">
             <h3>
-              System Configuration
+                System Configuration
             </h3>
 
-            <p>
-              AI Model:
-              Qwen 2.5 3B
-            </p>
-
-            <p>
-              Embeddings:
-              nomic-embed-text
-            </p>
-
-            <p>
-              Deployment:
-              Local / On-Premise
-            </p>
-
-            <p>
-              Security:
-              Enabled
-            </p>
-
-          </div>
-        </>
-      );
+            ...
+        </div>
+    </>
+);
     }
 
   };
@@ -829,9 +870,27 @@ function App() {
   ];
 
 
-  return (
+if (!authenticated) {
+  return authMode === "login" ? (
+    <Login
+  registeredUser={registeredUser}
+  onLogin={handleLogin}
+  onRegister={() => setAuthMode("register")}
+/>
+  ) : (
+    <Register
+  onBack={() => setAuthMode("login")}
+  onRegistered={(user) => {
+    setRegisteredUser(user);
+    setAuthMode("login");
+    alert("Organization created successfully. Please login.");
+  }}
+/>
+  );
+}
 
-    <div className="app">
+return (
+  <div className="app">
 
       <header className="topbar">
 
@@ -891,6 +950,23 @@ function App() {
             )}
 
           </nav>
+
+          <button 
+            className="logout-btn"
+            onClick={handleLogout}
+            style={{
+              marginTop: "auto",
+              padding: "10px",
+              backgroundColor: "#e74c3c",
+              color: "white",
+              border: "none",
+              borderRadius: "4px",
+              cursor: "pointer",
+              width: "100%"
+            }}
+          >
+            Logout
+          </button>
 
         </aside>
 
